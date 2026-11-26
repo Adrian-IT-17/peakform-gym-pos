@@ -1,0 +1,1 @@
+@extends('layouts.app') @section('title', 'Edit Customer') @section('heading', 'Edit customer') @section('content')<form method="POST" action="{{ route('customers.update', $customer) }}" class="card max-w-2xl p-6">@csrf @method('PUT') @include('customers._form', ['submitLabel' => 'Save changes'])</form>@endsection

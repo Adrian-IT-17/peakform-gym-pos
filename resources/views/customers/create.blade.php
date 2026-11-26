@@ -1,0 +1,1 @@
+@extends('layouts.app') @section('title', 'Add Customer') @section('heading', 'Add customer') @section('content')<form method="POST" action="{{ route('customers.store') }}" class="card max-w-2xl p-6">@csrf @include('customers._form', ['submitLabel' => 'Add customer'])</form>@endsection

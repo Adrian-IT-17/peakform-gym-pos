@@ -1,0 +1,1 @@
+@extends('layouts.app') @section('title', 'Edit Staff') @section('heading', 'Edit staff account') @section('content')<form method="POST" action="{{ route('staff.update', $staff) }}" enctype="multipart/form-data" class="card max-w-3xl p-6">@csrf @method('PUT') @include('staff._form', ['submitLabel' => 'Save changes'])</form>@endsection

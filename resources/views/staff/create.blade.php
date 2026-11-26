@@ -1,0 +1,1 @@
+@extends('layouts.app') @section('title', 'Add Staff') @section('heading', 'Add staff account') @section('content')<form method="POST" action="{{ route('staff.store') }}" enctype="multipart/form-data" class="card max-w-3xl p-6">@csrf @include('staff._form', ['submitLabel' => 'Create account'])</form>@endsection

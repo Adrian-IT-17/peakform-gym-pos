@@ -1,0 +1,177 @@
+# PeakForm Gym Gear POS
+
+PeakForm Gym Gear is a complete, authenticated point-of-sale system for a gym equipment and supplements shop. It combines inventory, customers, staff accounts, stock-safe checkout, sales reporting, and secure image handling in a responsive original interface.
+
+## Features
+
+- Username-based staff authentication with login throttling and no public registration
+- Dashboard with today's revenue, product count, stock warnings, and recent sales
+- Searchable, paginated product, customer, and staff management
+- Secure product and avatar uploads, re-encoded as WebP and cover-cropped
+- Transactional checkout with row locking, server-calculated totals, and oversell prevention
+- Filterable sales history with eager-loaded relations and filtered revenue total
+- Friendly protected-delete rules that preserve transaction history
+- Responsive Blade/Tailwind interface with Alpine-powered live sale totals
+- Seed data, automated feature tests, and a standalone MySQL schema export
+
+## Tech stack
+
+Laravel 13, PHP 8.3+, MySQL 8+, Blade, Tailwind CSS 4 via Vite, Alpine.js, Intervention Image (GD), and PHPUnit.
+
+## Requirements
+
+- PHP 8.3+ with `pdo_mysql`, `gd`, and standard Laravel extensions
+- Composer 2
+- MySQL 8+ or MariaDB 10.6+
+- Node.js 20+ and npm
+
+## Local setup
+
+```bash
+git clone <repository-url> peakform-gym-gear
+cd peakform-gym-gear
+composer install
+npm install
+npm run build
+cp .env.example .env
+php artisan key:generate
+```
+
+Create a MySQL database named `peakform_gym_pos`, adjust the `DB_*` values in `.env`, then run:
+
+```bash
+php artisan migrate:fresh --seed
+php artisan storage:link
+php artisan serve
+```
+
+Visit `http://127.0.0.1:8000`.
+
+### Default accounts
+
+| Role | Username | Password |
+|---|---|---|
+| Administrator | `admin` | `Admin@12345` |
+| Staff | `marco` | `Staff@12345` |
+| Staff | `lea` | `Staff@12345` |
+
+Change seeded passwords before using the application outside a classroom/demo environment.
+
+## Database design
+
+The assignment's four-table schema is kept exact: each domain table has `created_at` only and models disable `updated_at`.
+
+```mermaid
+erDiagram
+    PRODUCTS ||--o{ SALES : contains
+    CUSTOMERS o|--o{ SALES : makes
+    USERS ||--o{ SALES : records
+    PRODUCTS {
+        bigint id PK
+        varchar name
+        decimal price
+        int stock_quantity
+        varchar image
+        datetime created_at
+    }
+    CUSTOMERS {
+        bigint id PK
+        varchar full_name
+        varchar email
+        varchar phone
+        datetime created_at
+    }
+    USERS {
+        bigint id PK
+        varchar username UK
+        varchar full_name
+        varchar password
+        varchar avatar
+        datetime created_at
+    }
+    SALES {
+        bigint id PK
+        bigint product_id FK
+        bigint customer_id FK
+        bigint sold_by FK
+        int quantity
+        decimal total_price
+        datetime created_at
+    }
+```
+
+The SQL export is at [`database/sql/peakform_gym_pos.sql`](database/sql/peakform_gym_pos.sql). Migrations are the canonical source of truth.
+
+## Routes
+
+| Method | URI | Purpose |
+|---|---|---|
+| GET, POST | `/login` | Show/process username login |
+| POST | `/logout` | End the current session |
+| GET | `/dashboard` | Store overview |
+| Resource | `/products` | Product CRUD |
+| Resource | `/customers` | Customer CRUD |
+| Resource | `/staff` | Staff CRUD |
+| GET | `/sales/create` | Checkout form |
+| POST | `/sales` | Record a sale |
+| GET | `/sales` | Filterable sales history |
+
+All routes except login require authentication. Every mutating form uses CSRF protection.
+
+## Stock and oversell protection
+
+`SaleService::record()` starts a database transaction and re-fetches the product using `lockForUpdate()`. It verifies available stock after acquiring the lock, rejects an excessive quantity, calculates the total from the database price, decrements stock, and inserts the sale atomically. The submitted browser total is never trusted. Seeded sales also pass through this service so seeded stock remains consistent.
+
+## Security measures
+
+- Form Request validation for every create/update action
+- Hashed password model cast; minimum eight characters and confirmation for new staff
+- Login session regeneration, logout invalidation, and five-attempt-per-minute throttle
+- Restricted image MIME, size, and dimensions; random names; WebP re-encoding strips metadata and embedded payloads
+- Escaped Blade output, guarded mass assignment, CSRF tokens, and ORM queries
+- Auth middleware around every management route
+- Eager loading in reporting to prevent N+1 queries
+
+## Delete decisions
+
+- Products and staff referenced by sales are retained (`RESTRICT`) to preserve an auditable history.
+- Customers may be deleted; their sales remain and become walk-in records (`SET NULL`).
+- A signed-in user cannot delete their own account.
+- Stored images are removed when an unreferenced record is deleted or its image is replaced.
+
+## Project structure
+
+```text
+app/Http/Controllers     Thin HTTP/controller layer
+app/Http/Requests        Validation and friendly messages
+app/Models               Eloquent entities and relationships
+app/Services             Transactional sale and image workflows
+database/migrations      Four-table relational schema
+database/seeders         Realistic demo dataset
+database/sql             Portable MySQL schema export
+resources/views          Layout, components, and feature pages
+tests/Feature            Authentication, sale, upload, and delete tests
+```
+
+## Tests and quality checks
+
+Tests use an in-memory SQLite database and Laravel's `RefreshDatabase` trait.
+
+```bash
+php artisan test
+vendor/bin/pint --test
+npm run build
+```
+
+To reset a local MySQL development database and reload demo data:
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+## Design assumptions
+
+- Prices are Philippine pesos and are stored to two decimal places.
+- Customer emails identify contact details but are not login credentials and are not required to be unique by the supplied schema.
+- Any authenticated staff account may manage other staff, matching the assignment's single-role schema.
+- Dates are displayed in the configured `Asia/Manila` timezone by default.
