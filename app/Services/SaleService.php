@@ -5,12 +5,20 @@ namespace App\Services;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Product;
 use App\Models\Sale;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 class SaleService
 {
-    public function record(int $productId, ?int $customerId, int $quantity, int $soldBy): Sale
+    public function record(int $productId, ?int $customerId, int $quantity): Sale
     {
+        $soldBy = Auth::id();
+
+        if ($soldBy === null) {
+            throw new LogicException('A signed-in staff member is required to record a sale.');
+        }
+
         return DB::transaction(function () use ($productId, $customerId, $quantity, $soldBy) {
             $product = Product::query()->lockForUpdate()->findOrFail($productId);
 

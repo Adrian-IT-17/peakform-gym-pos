@@ -28,7 +28,7 @@ class PeakFormPosTest extends TestCase
             ['get', '/customers'], ['get', '/customers/create'], ['get', "/customers/{$customer->id}/edit"], ['post', '/customers'],
             ['put', "/customers/{$customer->id}"], ['delete', "/customers/{$customer->id}"],
             ['get', '/staff'], ['get', '/staff/create'], ['get', "/staff/{$staff->id}/edit"], ['post', '/staff'],
-            ['put', "/staff/{$staff->id}"], ['delete', "/staff/{$staff->id}"], ['get', '/sales'], ['get', '/sales/create'], ['post', '/sales'],
+            ['put', "/staff/{$staff->id}"], ['delete', "/staff/{$staff->id}"], ['get', '/sales'], ['get', '/sales/create'], ['post', '/sales'], ['post', '/logout'],
         ];
 
         foreach ($routes as [$method, $uri]) {
@@ -43,6 +43,19 @@ class PeakFormPosTest extends TestCase
         $this->post('/login', ['username' => 'cashier', 'password' => 'StrongPass123'])
             ->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_is_throttled_after_five_failed_attempts(): void
+    {
+        User::factory()->create(['username' => 'limited', 'password' => 'CorrectPassword123']);
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/login', ['username' => 'limited', 'password' => 'incorrect-password'])
+                ->assertRedirect();
+        }
+
+        $this->post('/login', ['username' => 'limited', 'password' => 'incorrect-password'])
+            ->assertTooManyRequests();
     }
 
     public function test_valid_sale_decrements_stock_and_stores_server_total_and_seller(): void
@@ -63,7 +76,8 @@ class PeakFormPosTest extends TestCase
         $product = Product::factory()->create(['name' => 'Adjustable Dumbbell Set', 'stock_quantity' => 3]);
 
         $this->actingAs($user)->from('/sales/create')->post('/sales', ['product_id' => $product->id, 'quantity' => 5])
-            ->assertRedirect('/sales/create')->assertSessionHasErrors('quantity');
+            ->assertRedirect('/sales/create')
+            ->assertSessionHasErrors(['quantity' => "Only 3 units of 'Adjustable Dumbbell Set' are in stock — you requested 5."]);
 
         $this->assertSame(3, $product->fresh()->stock_quantity);
         $this->assertDatabaseCount('sales', 0);
@@ -116,10 +130,140 @@ class PeakFormPosTest extends TestCase
         $this->assertStringEndsWith('.webp', $productPath);
         $this->assertStringEndsWith('.webp', $avatarPath);
         Storage::disk('public')->assertExists([$productPath, $avatarPath]);
+
+        [$productWidth, $productHeight] = getimagesize(Storage::disk('public')->path($productPath));
+        [$avatarWidth, $avatarHeight] = getimagesize(Storage::disk('public')->path($avatarPath));
+        $this->assertSame([800, 800], [$productWidth, $productHeight]);
+        $this->assertSame([256, 256], [$avatarWidth, $avatarHeight]);
+        $this->assertStringNotContainsString('product.jpg', $productPath);
+        $this->assertStringNotContainsString('avatar.png', $avatarPath);
+    }
+
+    public function test_replacing_and_deleting_product_images_removes_old_files(): void
+    {
+        if (! extension_loaded('gd')) {
+            $this->markTestSkipped('GD is required for image processing.');
+        }
+
+        Storage::fake('public');
+        $admin = User::factory()->create();
+        $product = Product::factory()->create();
+
+        $this->actingAs($admin)->put("/products/{$product->id}", [
+            'name' => $product->name,
+            'price' => $product->price,
+            'stock_quantity' => $product->stock_quantity,
+            'image' => UploadedFile::fake()->image('first.jpg', 300, 300),
+        ])->assertRedirect('/products');
+        $firstImage = $product->fresh()->image;
+
+        $this->actingAs($admin)->put("/products/{$product->id}", [
+            'name' => $product->name,
+            'price' => $product->price,
+            'stock_quantity' => $product->stock_quantity,
+            'image' => UploadedFile::fake()->image('replacement.png', 400, 400),
+        ])->assertRedirect('/products');
+        $replacementImage = $product->fresh()->image;
+
+        Storage::disk('public')->assertMissing($firstImage);
+        Storage::disk('public')->assertExists($replacementImage);
+
+        $this->actingAs($admin)->delete("/products/{$product->id}")
+            ->assertSessionHas('success');
+
+        Storage::disk('public')->assertMissing($replacementImage);
+        $this->assertModelMissing($product);
+    }
+
+    public function test_blank_password_on_staff_edit_preserves_hash_and_same_username_is_allowed(): void
+    {
+        $admin = User::factory()->create();
+        $staff = User::factory()->create(['username' => 'trainer', 'password' => 'OriginalPassword123']);
+        $originalHash = $staff->getRawOriginal('password');
+
+        $this->actingAs($admin)->put("/staff/{$staff->id}", [
+            'username' => 'trainer',
+            'full_name' => 'Updated Trainer',
+            'password' => '',
+            'password_confirmation' => '',
+        ])->assertRedirect('/staff');
+
+        $staff->refresh();
+        $this->assertSame('Updated Trainer', $staff->full_name);
+        $this->assertSame($originalHash, $staff->getRawOriginal('password'));
+    }
+
+    public function test_staff_cannot_delete_self_or_staff_who_recorded_sales(): void
+    {
+        $admin = User::factory()->create();
+        $seller = User::factory()->create();
+        $product = Product::factory()->create();
+        Sale::create([
+            'product_id' => $product->id,
+            'customer_id' => null,
+            'sold_by' => $seller->id,
+            'quantity' => 1,
+            'total_price' => $product->price,
+        ]);
+
+        $this->actingAs($admin)->delete("/staff/{$admin->id}")
+            ->assertSessionHas('error', 'You cannot delete your own account.');
+        $this->actingAs($admin)->delete("/staff/{$seller->id}")
+            ->assertSessionHas('error', 'This staff member cannot be deleted because they recorded sales.');
+
+        $this->assertModelExists($admin);
+        $this->assertModelExists($seller);
+    }
+
+    public function test_customer_can_be_created_updated_and_deleted_without_removing_sales(): void
+    {
+        $admin = User::factory()->create();
+        $product = Product::factory()->create();
+
+        $this->actingAs($admin)->post('/customers', [
+            'full_name' => 'Jamie Cruz',
+            'email' => 'jamie@example.com',
+            'phone' => '09171234567',
+        ])->assertRedirect('/customers');
+        $customer = Customer::where('email', 'jamie@example.com')->firstOrFail();
+        Sale::create([
+            'product_id' => $product->id,
+            'customer_id' => $customer->id,
+            'sold_by' => $admin->id,
+            'quantity' => 1,
+            'total_price' => $product->price,
+        ]);
+
+        $this->actingAs($admin)->put("/customers/{$customer->id}", [
+            'full_name' => 'Jamie D. Cruz',
+            'email' => 'jamie@example.com',
+            'phone' => '09171234567',
+        ])->assertRedirect('/customers');
+        $this->assertDatabaseHas('customers', ['id' => $customer->id, 'full_name' => 'Jamie D. Cruz']);
+
+        $this->actingAs($admin)->delete("/customers/{$customer->id}")
+            ->assertSessionHas('success');
+
+        $this->assertModelMissing($customer);
+        $this->assertDatabaseHas('sales', ['product_id' => $product->id, 'customer_id' => null]);
+    }
+
+    public function test_product_names_are_escaped_in_management_pages(): void
+    {
+        $admin = User::factory()->create();
+        $dangerousName = '<script>alert("xss")</script>';
+        Product::factory()->create(['name' => $dangerousName]);
+
+        $this->actingAs($admin)->get('/products')
+            ->assertOk()
+            ->assertSee($dangerousName)
+            ->assertDontSee($dangerousName, false);
     }
 
     public function test_authenticated_management_pages_render_successfully(): void
     {
+        $this->get('/login')->assertOk();
+
         $user = User::factory()->create();
         $product = Product::factory()->create();
         $customer = Customer::factory()->create();

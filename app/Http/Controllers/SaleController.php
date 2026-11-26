@@ -38,7 +38,7 @@ class SaleController extends Controller
     {
         $data = $request->validated();
         try {
-            $sale = $service->record((int) $data['product_id'], isset($data['customer_id']) ? (int) $data['customer_id'] : null, (int) $data['quantity'], (int) auth()->id());
+            $sale = $service->record((int) $data['product_id'], isset($data['customer_id']) ? (int) $data['customer_id'] : null, (int) $data['quantity']);
         } catch (InsufficientStockException $exception) {
             return back()->withInput()->withErrors(['quantity' => $exception->getMessage()]);
         }

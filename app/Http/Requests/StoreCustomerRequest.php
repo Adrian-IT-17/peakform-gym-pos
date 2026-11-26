@@ -22,6 +22,11 @@ class StoreCustomerRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['phone.regex' => 'Enter a valid phone number using numbers, spaces, +, -, or parentheses.'];
+        return [
+            'full_name.required' => 'Enter the customer’s full name.',
+            'email.required' => 'Enter the customer’s email address.',
+            'email.email' => 'Enter a valid email address.',
+            'phone.regex' => 'Enter a valid phone number using numbers, spaces, +, -, or parentheses.',
+        ];
     }
 }

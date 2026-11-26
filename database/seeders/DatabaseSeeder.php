@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\SaleService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Auth;
 
 class DatabaseSeeder extends Seeder
 {
@@ -36,7 +37,10 @@ class DatabaseSeeder extends Seeder
         $service = app(SaleService::class);
         foreach (range(0, 14) as $index) {
             $product = $products[$index % 12];
-            $service->record($product->id, $index % 3 === 0 ? null : $customers[$index % $customers->count()]->id, ($index % 2) + 1, $users[$index % $users->count()]->id);
+            Auth::login($users[$index % $users->count()]);
+            $service->record($product->id, $index % 3 === 0 ? null : $customers[$index % $customers->count()]->id, ($index % 2) + 1);
         }
+
+        Auth::logout();
     }
 }

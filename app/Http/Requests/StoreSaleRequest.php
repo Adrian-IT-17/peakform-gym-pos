@@ -19,4 +19,16 @@ class StoreSaleRequest extends FormRequest
             'quantity' => ['required', 'integer', 'min:1'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'product_id.required' => 'Choose a product to record the sale.',
+            'product_id.exists' => 'The selected product is no longer available.',
+            'customer_id.exists' => 'The selected customer could not be found.',
+            'quantity.required' => 'Enter the quantity being sold.',
+            'quantity.integer' => 'The quantity must be a whole number.',
+            'quantity.min' => 'The quantity must be at least one.',
+        ];
+    }
 }

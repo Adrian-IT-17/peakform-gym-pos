@@ -45,7 +45,7 @@ CREATE TABLE `sales` (
   `quantity` int unsigned NOT NULL,
   `total_price` decimal(10,2) NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`), KEY `sales_product_id_foreign` (`product_id`), KEY `sales_customer_id_foreign` (`customer_id`), KEY `sales_sold_by_foreign` (`sold_by`), KEY `sales_created_at_index` (`created_at`),
+  PRIMARY KEY (`id`), KEY `sales_product_id_foreign` (`product_id`), KEY `sales_customer_id_foreign` (`customer_id`), KEY `sales_sold_by_foreign` (`sold_by`), KEY `sales_created_at_index` (`created_at`), KEY `sales_created_at_product_id_index` (`created_at`, `product_id`),
   CONSTRAINT `sales_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `sales_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `sales_sold_by_foreign` FOREIGN KEY (`sold_by`) REFERENCES `users` (`id`) ON DELETE RESTRICT
