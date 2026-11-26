@@ -12,17 +12,18 @@ PeakForm Gym Gear is a complete, authenticated point-of-sale system for a gym eq
 - Filterable sales history with eager-loaded relations and filtered revenue total
 - Friendly protected-delete rules that preserve transaction history
 - Responsive Blade/Tailwind interface with Alpine-powered live sale totals
+- Royal-blue `#3643BA` PeakForm visual system with white cards and a light-gray workspace
 - Seed data, automated feature tests, and a standalone MySQL schema export
 
 ## Tech stack
 
-Laravel 13, PHP 8.3+, MySQL 8+, Blade, Tailwind CSS 4 via Vite, Alpine.js, Intervention Image (GD), and PHPUnit.
+Laravel 13, PHP 8.3+, SQLite or MySQL 8+, Blade, Tailwind CSS 4 via Vite, Alpine.js, Intervention Image (GD), and PHPUnit.
 
 ## Requirements
 
-- PHP 8.3+ with `pdo_mysql`, `gd`, and standard Laravel extensions
+- PHP 8.3+ with `pdo_sqlite`, `gd`, and standard Laravel extensions (`pdo_mysql` when using MySQL)
 - Composer 2
-- MySQL 8+ or MariaDB 10.6+
+- SQLite 3, or MySQL 8+/MariaDB 10.6+
 - Node.js 20+ and npm
 
 ## Local setup
@@ -34,18 +35,24 @@ composer install
 npm install
 npm run build
 cp .env.example .env
+touch database/database.sqlite
 php artisan key:generate
-```
-
-Create a MySQL database named `peakform_gym_pos`, adjust the `DB_*` values in `.env`, then run:
-
-```bash
 php artisan migrate:fresh --seed
 php artisan storage:link
 php artisan serve
 ```
 
 Visit `http://127.0.0.1:8000`.
+
+The default `.env.example` uses SQLite so the commands above work without a database server. For the course MySQL deployment, create the database first:
+
+```sql
+CREATE DATABASE peakform_gym_pos CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Then set `DB_CONNECTION=mysql` and uncomment the `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` values in `.env` before running `php artisan migrate:fresh --seed`. The equivalent standalone MySQL schema is available at `database/sql/peakform_gym_pos.sql`.
+
+The image workflow requires PHP GD. On Ubuntu with PHP 8.3, install it with `sudo apt-get install php8.3-gd`; use the equivalent GD package for your operating system and PHP version.
 
 ### Default accounts
 
@@ -155,7 +162,7 @@ tests/Feature            Authentication, sale, upload, and delete tests
 
 ## Tests and quality checks
 
-Tests use an in-memory SQLite database and Laravel's `RefreshDatabase` trait.
+Tests use an in-memory SQLite database. The image-processing cases require the documented GD extension and verify WebP output dimensions as well as file cleanup.
 
 ```bash
 php artisan test
