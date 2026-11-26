@@ -5,8 +5,8 @@
 @source '../views/**/*.blade.php';
 
 @theme {
-    --color-brand: #2a2d32;
-    --color-brand-dark: #0d0f12;
+    --color-brand: #3643ba;
+    --color-brand-dark: #28339d;
     --color-ink: #090a0c;
     --color-ink-soft: #16181c;
     --color-canvas: #edeeec;
@@ -15,7 +15,7 @@
 
 @layer base {
     html { scroll-behavior: smooth; }
-    body { @apply bg-canvas text-slate-800 antialiased selection:bg-slate-300 selection:text-black; }
+    body { @apply bg-canvas text-slate-800 antialiased selection:bg-brand/20 selection:text-brand-dark; }
     button, a, input, select { @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand; }
     button, a { -webkit-tap-highlight-color: transparent; }
     button:disabled { @apply cursor-not-allowed; }
