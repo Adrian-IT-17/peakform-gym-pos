@@ -10,9 +10,9 @@ PeakForm Gym Gear is a complete, authenticated point-of-sale system for a gym eq
 
 | Name | Role |
 |---|---|
-| Patrick Miguel S. Louis | UI/UX Designer / Frontend Developer  |
+| Patrick Miguel S. Louis | UI/UX Designer / Frontend Developer |
 | Louis Mari R. Demata | Database Administrator / QA Tester |
-| John Adrian Reforsado | Project Lead / Full-Stack Developer|
+| John Adrian Reforsado | Project Lead / Full-Stack Developer |
 
 ## Features
 
@@ -90,25 +90,6 @@ Change seeded passwords before using the application outside a classroom/demo en
 6. **Record Sale:** choose a product, optionally choose a customer (the default is "Walk-in customer"), enter a quantity, and submit. The live total updates as you type. If the quantity exceeds available stock, the sale is rejected with a clear message and stock is left unchanged.
 7. **Sales History:** review past transactions and filter them by date range to see the filtered total.
 8. **Log out** from the navigation menu when finished.
-
-## Screenshots
-
-| | |
-|---|---|
-| ![Login](docs/screenshots/01-login.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
-| ![Products](docs/screenshots/03-products.png) | ![Product form](docs/screenshots/04-product-form.png) |
-| ![Customers](docs/screenshots/05-customers.png) | ![Staff](docs/screenshots/06-staff.png) |
-| ![Record sale](docs/screenshots/07-record-sale.png) | ![Sale success](docs/screenshots/08-sale-success.png) |
-| ![Oversell rejected](docs/screenshots/09-oversell-rejected.png) | ![Sales history](docs/screenshots/10-sales-history.png) |
-| ![Guest redirect](docs/screenshots/11-guest-redirect.png) | |
-
-**Setup and verification**
-
-![Migrate and seed](docs/screenshots/12-migrate-seed.png)
-![Tests passing](docs/screenshots/13-tests-passing.png)
-![Database tables](docs/screenshots/14-db-tables.png)
-![Foreign keys](docs/screenshots/15-foreign-keys.png)
-![Hashed passwords](docs/screenshots/16-hashed-passwords.png)
 
 ## Database design
 
