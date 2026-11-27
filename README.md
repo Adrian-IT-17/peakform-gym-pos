@@ -5,8 +5,8 @@ PeakForm Gym Gear is a complete, authenticated point-of-sale system for a gym eq
 ## Team
 
 **Course:** IT0049 Web System Technologies
-**Section:** _______ 
-**Professor:** _______
+**Section:** TC35
+**Professor:** Prof. Roman Villones
 
 | Name | Role |
 |---|---|
