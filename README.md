@@ -2,6 +2,18 @@
 
 PeakForm Gym Gear is a complete, authenticated point-of-sale system for a gym equipment and supplements shop. It combines inventory, customers, staff accounts, stock-safe checkout, sales reporting, and secure image handling in a responsive original interface.
 
+## Team
+
+**Course:** IT0049 Web System Technologies
+**Section:** _______ 
+**Professor:** _______
+
+| Name | Role |
+|---|---|
+| Patrick Miguel S. Louis | UI/UX Designer / Frontend Developer  |
+| Louis Mari R. Demata | Database Administrator / QA Tester |
+| John Adrian Reforsado | Project Lead / Full-Stack Developer|
+
 ## Features
 
 - Username-based staff authentication with login throttling and no public registration
@@ -29,8 +41,8 @@ Laravel 13, PHP 8.3+, SQLite or MySQL 8+, Blade, Tailwind CSS 4 via Vite, Alpine
 ## Local setup
 
 ```bash
-git clone <repository-url> peakform-gym-gear
-cd peakform-gym-gear
+git clone https://github.com/YOUR-USERNAME/peakform-gym-pos.git
+cd peakform-gym-pos
 composer install
 npm install
 npm run build
@@ -44,7 +56,11 @@ php artisan serve
 
 Visit `http://127.0.0.1:8000`.
 
-The default `.env.example` uses SQLite so the commands above work without a database server. For the course MySQL deployment, create the database first:
+The default `.env.example` uses SQLite so the commands above work without a database server.
+
+### Using MySQL instead (as in the course schema)
+
+Create the database first:
 
 ```sql
 CREATE DATABASE peakform_gym_pos CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -64,9 +80,39 @@ The image workflow requires PHP GD. On Ubuntu with PHP 8.3, install it with `sud
 
 Change seeded passwords before using the application outside a classroom/demo environment.
 
+## How to use
+
+1. **Log in** at `/login` with a staff username and password (for example `admin` / `Admin@12345`).
+2. **Dashboard** shows today's revenue, product count, low-stock items, and the latest sales.
+3. **Products:** add items with a price, stock quantity, and optional image. Edit or delete them from the list.
+4. **Customers:** add regular customers with a name, email, and optional phone number.
+5. **Staff:** add staff accounts with an optional avatar. New accounts need a password of at least 8 characters.
+6. **Record Sale:** choose a product, optionally choose a customer (the default is "Walk-in customer"), enter a quantity, and submit. The live total updates as you type. If the quantity exceeds available stock, the sale is rejected with a clear message and stock is left unchanged.
+7. **Sales History:** review past transactions and filter them by date range to see the filtered total.
+8. **Log out** from the navigation menu when finished.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Login](docs/screenshots/01-login.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
+| ![Products](docs/screenshots/03-products.png) | ![Product form](docs/screenshots/04-product-form.png) |
+| ![Customers](docs/screenshots/05-customers.png) | ![Staff](docs/screenshots/06-staff.png) |
+| ![Record sale](docs/screenshots/07-record-sale.png) | ![Sale success](docs/screenshots/08-sale-success.png) |
+| ![Oversell rejected](docs/screenshots/09-oversell-rejected.png) | ![Sales history](docs/screenshots/10-sales-history.png) |
+| ![Guest redirect](docs/screenshots/11-guest-redirect.png) | |
+
+**Setup and verification**
+
+![Migrate and seed](docs/screenshots/12-migrate-seed.png)
+![Tests passing](docs/screenshots/13-tests-passing.png)
+![Database tables](docs/screenshots/14-db-tables.png)
+![Foreign keys](docs/screenshots/15-foreign-keys.png)
+![Hashed passwords](docs/screenshots/16-hashed-passwords.png)
+
 ## Database design
 
-The assignment's four-table schema is kept exact: each domain table has `created_at` only and models disable `updated_at`.
+The assignment's four-table schema is kept: each domain table has `created_at` only and models disable `updated_at`.
 
 ```mermaid
 erDiagram
@@ -170,7 +216,7 @@ vendor/bin/pint --test
 npm run build
 ```
 
-To reset a local MySQL development database and reload demo data:
+To reset a local development database and reload demo data:
 
 ```bash
 php artisan migrate:fresh --seed
@@ -179,6 +225,8 @@ php artisan migrate:fresh --seed
 ## Design assumptions
 
 - Prices are Philippine pesos and are stored to two decimal places.
+- Primary and foreign keys use `BIGINT UNSIGNED` (the Laravel default) instead of `INT`; all required relationships are unchanged.
 - Customer emails identify contact details but are not login credentials and are not required to be unique by the supplied schema.
 - Any authenticated staff account may manage other staff, matching the assignment's single-role schema.
 - Dates are displayed in the configured `Asia/Manila` timezone by default.
+- Hosting was waived by the professor, so the repository is the deliverable and the app is run locally using the setup steps above.
